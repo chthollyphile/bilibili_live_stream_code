@@ -50,3 +50,9 @@ jobs:
       - name: Check bundled certifi CA
         run: |
           strings dist/BiliLiveTool | grep 'certifi/cacert.pem'
+
+      - name: Upload Linux binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: BiliLiveTool-linux-amd64
+          path: dist/BiliLiveTool
