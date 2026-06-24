@@ -1,0 +1,52 @@
+name: Build Test
+
+on:
+  push:
+    branches:
+      - test-certifi-build
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Build frontend
+        run: |
+          cd frontend
+          npm install
+          npm run build
+
+      - name: Install backend dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller Pillow
+
+      - name: Prepare Linux icon
+        run: |
+          python -c "from PIL import Image; Image.open('bilibili.ico').save('bilibili.png')"
+
+      - name: Build Linux binary
+        run: |
+          pyinstaller main.py --name BiliLiveTool --onefile \
+            --add-data "frontend/dist:frontend/dist" \
+            --add-data "bilibili.ico:." \
+            --hidden-import _cffi_backend \
+            --hidden-import cffi \
+            --hidden-import qtpy \
+            --hidden-import PyQt5 \
+            --hidden-import webview.platforms.qt
+
+      - name: Check bundled certifi CA
+        run: |
+          strings dist/BiliLiveTool | grep 'certifi/cacert.pem'
